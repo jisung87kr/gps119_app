@@ -127,6 +127,25 @@ class PushBadgeTest extends TestCase
         $this->assertSame(1, app(BadgeCounter::class)->for($controller));
     }
 
+    public function test_🔑_구급대는_미처리_신고를_세지_않는다(): void
+    {
+        // 신규 신고 통지를 안 받는 사람에게 숫자만 찍히면 NotifyRescuers 와 어긋난다.
+        $project = Project::factory()->create();
+        $this->pendingRequest($project);
+
+        foreach ([EventRole::PARAMEDIC, EventRole::VOLUNTEER_MEDIC] as $role) {
+            $medic = User::factory()->create();
+            EventParticipant::factory()->create([
+                'user_id' => $medic->id,
+                'project_id' => $project->id,
+                'role' => $role,
+                'status' => ParticipantStatus::ACTIVE,
+            ]);
+
+            $this->assertSame(0, app(BadgeCounter::class)->for($medic), $role->value);
+        }
+    }
+
     public function test_볼_것이_없는_사람은_0_이다(): void
     {
         // 0 은 «뱃지를 지운다»는 뜻이라 유효한 결과다.

@@ -22,9 +22,8 @@ use Tests\TestCase;
  * 행사에 속한다」로 일원화됐으므로 사람도 행사 역할 하나로 모은다.
  *
  * 🔴 이 파일이 지키는 가장 중요한 계약은 **길가 신고 알림이 끊기지 않는다**는 것이다.
- *    예전에는 시스템 롤 rescuer 가 전역으로 통지를 받았다. 그 롤을 지우면서 이관을
- *    빠뜨리면 「상시 운영」 행사의 신고를 관리자 말고는 아무도 못 받는다 —
- *    화면은 멀쩡해 보이고, 사람이 안 온다는 걸 현장에서야 안다.
+ *    2026-12-21 부터 신규 신고는 관리자와 그 행사 «상황실»만 받는다(구급대는 배정될 때).
+ *    그래서 길가 신고는 「상시 운영」 행사의 상황실이 받아야 한다.
  */
 class RescuerRoleRemovalTest extends TestCase
 {
@@ -128,10 +127,18 @@ class RescuerRoleRemovalTest extends TestCase
 
     // ── 이관 뒤에도 알림이 끊기지 않는가 ─────────────────────
 
-    public function test_the_migrated_paramedic_still_gets_notified_about_roadside_requests(): void
+    public function test_the_always_on_controller_is_notified_about_roadside_requests(): void
     {
-        $user = $this->legacyRescuer();
+        $medic = $this->legacyRescuer();
         $this->runMigration();
+
+        $controller = User::factory()->create();
+        EventParticipant::factory()->create([
+            'project_id' => Project::defaultEvent()->id,
+            'user_id' => $controller->id,
+            'role' => EventRole::CONTROLLER,
+            'status' => ParticipantStatus::ACTIVE,
+        ]);
 
         // 행사를 지정하지 않은 «길가» 신고 — creating 훅이 「상시 운영」으로 귀속시킨다.
         $request = RescueRequest::factory()->for(User::factory()->create())->create(['project_id' => null]);
@@ -142,7 +149,8 @@ class RescuerRoleRemovalTest extends TestCase
         $method->setAccessible(true);
         $ids = $method->invoke($listener, $request)->pluck('id');
 
-        $this->assertContains($user->id, $ids->all(), '이관된 구급대가 길가 신고 통지를 못 받으면 이 정리는 실패다');
+        $this->assertContains($controller->id, $ids->all(), '길가 신고가 상시 운영 상황실에 닿지 않는다');
+        $this->assertNotContains($medic->id, $ids->all(), '구급대는 배정될 때만 받는다');
     }
 
     // ── 남은 시스템 롤은 둘뿐 ────────────────────────────────
