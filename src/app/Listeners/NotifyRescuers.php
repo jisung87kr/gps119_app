@@ -72,26 +72,27 @@ class NotifyRescuers implements ShouldQueue
      * 시스템 롤(spatie)만 보면 행사 상황실을 놓친다 — EventRole::CONTROLLER 는 행사별
      * 역할이라 시스템 롤이 그냥 'user' 인 경우가 흔하고, 그러면 자기 행사에 신고가 떠도
      * 아무 통지를 못 받아 관제 화면을 계속 띄워둬야만 알 수 있었다.
-     * 행사 신고라면 그 행사의 활동중 상황실 + 지령 수령 가능 인력(구급대/자원봉사 구급)을
-     * 함께 대상에 넣는다.
+     * 그래서 그 행사의 활동중 상황실을 함께 대상에 넣는다.
+     *
+     * 🔑 **구급대·자원봉사(구급)는 넣지 않는다**(2026-12-21 결정). 배정 전에 전원에게
+     * 울리면 「출동 푸시가 모두에게 왔다」로 읽히고 누가 가야 하는지 흐려진다. 대원은
+     * 배정될 때 PushDispatchAssigned 로 «본인만» 받는다.
+     * ⚠️ 그 대가로 상황실이 없는 행사의 신고는 관리자만 안다 — 행사마다 상황실을 둘 것.
+     *
+     * BadgeCounter 가 같은 규칙으로 센다. 여기를 바꾸면 거기도 바꾼다.
      *
      * @return \Illuminate\Support\Collection<int, User>
      */
     private function recipientsFor($request)
     {
-        // 시스템 롤로 받는 사람은 관리자뿐이다. 상시 구급 인력은 「상시 운영」 행사의
-        // 구급대라, 아래 행사 스코프에서 잡힌다 — 이 대칭이 깨지면 길가 신고 알림이
-        // 조용히 끊긴다(화면은 멀쩡해 보인다).
+        // 시스템 롤로 받는 사람은 관리자뿐이다. 길가 신고는 「상시 운영」 행사에 속하므로
+        // 그 행사의 상황실이 아래 행사 스코프에서 잡힌다.
         $recipients = User::role('admin')->get();
 
         if ($request->project_id) {
             $eventUserIds = EventParticipant::forProject($request->project_id)
                 ->active()
-                ->whereIn('role', [
-                    EventRole::CONTROLLER->value,
-                    EventRole::PARAMEDIC->value,
-                    EventRole::VOLUNTEER_MEDIC->value,
-                ])
+                ->where('role', EventRole::CONTROLLER->value)
                 ->pluck('user_id');
 
             if ($eventUserIds->isNotEmpty()) {

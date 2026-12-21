@@ -96,6 +96,39 @@ class NotifyRescuersRecipientsTest extends TestCase
         $this->assertContains($controller->id, $this->notifiedIdsFor($request));
     }
 
+    /**
+     * 구급대·자원봉사(구급)는 신규 신고를 받지 않는다 — 배정될 때 본인만 받는다.
+     * 받던 시절 「출동 푸시가 모두에게 왔다」는 현장 보고가 있었다(2026-12-21 결정).
+     */
+    public function test_medics_are_not_notified_of_a_new_request(): void
+    {
+        $owner = User::factory()->create();
+        $project = Project::factory()->create(['created_by' => $owner->id]);
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        $participants = [];
+        foreach ([EventRole::CONTROLLER, EventRole::PARAMEDIC, EventRole::VOLUNTEER_MEDIC] as $role) {
+            $participants[$role->value] = User::factory()->create();
+            EventParticipant::create([
+                'project_id' => $project->id,
+                'user_id' => $participants[$role->value]->id,
+                'role' => $role,
+                'status' => ParticipantStatus::ACTIVE,
+            ]);
+        }
+
+        $request = RescueRequest::factory()->for($owner)->create(['project_id' => $project->id]);
+
+        // 「대원이 없다」만 보면 아무에게도 안 가도 통과한다. 받는 사람 전체를 고정한다.
+        $this->assertEqualsCanonicalizing(
+            // 마이그레이션이 만든 관리자도 있으므로 «관리자 전원»으로 비교한다.
+            [...User::role('admin')->pluck('id')->all(), $participants[EventRole::CONTROLLER->value]->id],
+            $this->notifiedIdsFor($request),
+        );
+    }
+
     /** 퇴장(left)한 상황실은 알리지 않는다 */
     public function test_inactive_event_participant_is_not_notified(): void
     {
@@ -148,7 +181,7 @@ class NotifyRescuersRecipientsTest extends TestCase
         EventParticipant::create([
             'project_id' => $project->id,
             'user_id' => $both->id,
-            'role' => EventRole::PARAMEDIC,
+            'role' => EventRole::CONTROLLER,
             'status' => ParticipantStatus::ACTIVE,
         ]);
 

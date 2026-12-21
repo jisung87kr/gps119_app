@@ -25,16 +25,6 @@ use App\Models\User;
 class BadgeCounter
 {
     /**
-     * 신고를 «접수하는» 쪽 역할. 참가자·자원봉사 코스요원은 여기 없다 —
-     * 지령을 받거나 관제하는 사람만 미처리 신고를 「봐야 할 것」으로 갖는다.
-     */
-    private const RESPONDER_ROLES = [
-        EventRole::CONTROLLER,
-        EventRole::PARAMEDIC,
-        EventRole::VOLUNTEER_MEDIC,
-    ];
-
-    /**
      * 이 사용자가 봐야 할 미처리 신고 수. 볼 것이 없으면 0.
      *
      * 0 은 «뱃지를 지운다»는 뜻이라 유효한 결과다 — null 로 바꾸지 말 것.
@@ -42,15 +32,16 @@ class BadgeCounter
     public function for(User $user): int
     {
         // 시스템 관리자는 모든 행사의 모든 신고를 받는다(현재 정책, M-9 로 세분화 예정).
-        // 상시 구급 인력은 「상시 운영」 행사의 구급대이므로 아래 행사 스코프로 잡힌다.
         if ($user->hasRole('admin')) {
             return Request::query()->pending()->count();
         }
 
+        // 미처리 신고를 「봐야 할 것」으로 갖는 행사 역할은 상황실뿐이다. 구급대는 신규
+        // 신고 통지를 받지 않으므로(배정될 때만 받는다) 세지 않는다.
         $projectIds = EventParticipant::query()
             ->where('user_id', $user->id)
             ->active()
-            ->whereIn('role', array_map(static fn (EventRole $r) => $r->value, self::RESPONDER_ROLES))
+            ->where('role', EventRole::CONTROLLER->value)
             ->pluck('project_id');
 
         if ($projectIds->isEmpty()) {
