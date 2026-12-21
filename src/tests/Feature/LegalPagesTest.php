@@ -65,4 +65,27 @@ class LegalPagesTest extends TestCase
         $this->get(route('legal.location-terms'))
             ->assertSee(route('legal.privacy'), false);
     }
+
+    /**
+     * App Store 5.1.5 — EULA 와 «서비스 범위 면책»이 공개로 있어야 한다.
+     * 심사자가 읽는 영문이 빠져도 같은 이유로 반려된다.
+     */
+    public function test_비로그인도_이용약관의_범위_고지를_한글과_영문으로_볼_수_있다(): void
+    {
+        $this->get('/terms')
+            ->assertOk()
+            ->assertSee('국가 119(소방청)에 접수되지 않습니다')
+            ->assertSee('End User License Agreement')
+            ->assertSee('does not replace 119, 112 or any public emergency service');
+    }
+
+    public function test_로그인_가입_마이페이지에서_이용약관에_닿는다(): void
+    {
+        $url = route('legal.terms');
+
+        $this->get(route('login'))->assertOk()->assertSee($url, false);
+        $this->get(route('register'))->assertOk()->assertSee($url, false);
+        $this->actingAs(User::factory()->create())
+            ->get(route('profile.show'))->assertOk()->assertSee($url, false);
+    }
 }

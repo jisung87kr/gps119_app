@@ -51,6 +51,14 @@
                 @enderror
             </fieldset>
 
+            {{-- EULA (심사 5.1.5). 동의 기록 대상이 아니라 고지다 — legal/terms.blade.php 주석 참고. --}}
+            <p class="text-sm leading-relaxed text-ink-500">
+                가입하면
+                <a href="{{ route('legal.terms') }}" target="_blank" rel="noopener"
+                   class="font-bold text-brand-600 underline underline-offset-2">서비스 이용약관</a>에
+                동의하게 됩니다. GPS119는 국가 119 신고를 대체하지 않습니다.
+            </p>
+
             <x-ui.button type="submit" size="xl" class="!mt-6">회원가입</x-ui.button>
         </form>
 

@@ -22,6 +22,7 @@ Route::get('/', function (\App\Services\LandingResolver $landing) {
 // 스토어 심사(Play 데이터 안전)에서 개인정보처리방침 URL 을 «공개»로 요구한다.
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
 Route::view('/location-terms', 'legal.location-terms')->name('legal.location-terms');
+Route::view('/terms', 'legal.terms')->name('legal.terms');
 
 Route::get('/requests/create', function () {
     // 지금 «행사 중인 구급대»는 신고를 «올리지» 않는다 — 지령만 받는다.

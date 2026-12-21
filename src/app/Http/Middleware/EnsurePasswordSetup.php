@@ -24,6 +24,7 @@ class EnsurePasswordSetup
         'logout',
         'legal.privacy',
         'legal.location-terms',
+        'legal.terms',
     ];
 
     public function handle(Request $request, Closure $next): Response
