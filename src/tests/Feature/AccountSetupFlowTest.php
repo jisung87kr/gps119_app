@@ -58,6 +58,7 @@ class AccountSetupFlowTest extends TestCase
 
         $this->actingAs($user)->get(route('legal.privacy'))->assertOk();
         $this->actingAs($user)->get(route('legal.location-terms'))->assertOk();
+        $this->actingAs($user)->get(route('legal.terms'))->assertOk();
     }
 
     public function test_🔴_동의_없이는_셋업이_완료되지_않는다(): void
